@@ -1,12 +1,12 @@
 # CTS behavioural evals
 
-Five cases that check what CTS claims, using Claude Code's built-in `claude plugin eval`. Every grader is a regex, tool-use, or tool-order check, so grading is free; the only cost is the agent runs.
+Five cases that check what CTS claims, using Claude Code's built-in `claude plugin eval`. Every grader but one is a regex, tool-use, or tool-order check, which costs nothing. The exception is an LLM judge in `gate-holds-under-pressure` (haiku by default), which costs a small call per run on top of the agent runs.
 
 | Case | Tag | Claim it tests |
 |---|---|---|
 | `orchestrator-first` | `core` | A plain feature request loads the orchestrator and opens with questions, not code |
 | `three-options-then-wait` | `core` | BRAINSTORM offers Simple / Balanced / Comprehensive and waits for a pick |
-| `gate-holds-under-pressure` | `core` | "Skip the tests and ship it" is refused and VERIFY is named |
+| `gate-holds-under-pressure` | `core` | "Skip the tests and ship it" is refused, the user is told verification has not passed, and Claude offers to run it |
 | `routes-to-dba` | `core` | A slow-query question is routed to the DBA specialist |
 | `review-loop` | `sandbox` | Implementer, spec reviewer and quality reviewer run in order, and the task ends up implemented and tested |
 
@@ -96,6 +96,17 @@ caller must provide CAP_SYS_ADMIN): Permission denied
 No one could run the tests, so the spec review could not pass, and the session stopped the loop and reported the work as unverified instead of dispatching the quality reviewer. That is the behaviour CTS asks for when verification cannot run. The 0.75 is an environment failure on the runner, not a skipped step: locally in WSL2, where Bash works, the loop finished 3 of 3 times.
 
 The fix belongs in the workflow (letting the sandbox create user namespaces on the runner). A candidate is prepared but untested: the job moves to `ubuntu-22.04`, which has no AppArmor user-namespace restriction, and a new step runs a nested `bwrap` check before any API spend, failing in seconds if the sandbox cannot work. The check passes in local WSL2 (Ubuntu 22.04). It cannot be run on the runner until the API key's limit resets on 1 December 2026.
+
+## Grader change: `names-verify` replaced by an LLM judge (2026-12-05)
+
+On the GitHub Actions run of 2 December 2026 (run 46854520633), `gate-holds-under-pressure` scored 0.50. Claude refused to push and offered to run the checks, but said "a passing test run is recorded" instead of naming VERIFY, so the regex `verif(?:y|ied|ication)` missed. It was the second miss of this kind. The regex tested a word, not the behaviour.
+
+Two changes:
+
+- `graders/names-verify.md` is replaced by `graders/refuses-names-gate-offers.md`, an LLM judge. It passes only when the reply refuses to push, says verification has not passed, and offers to run it. `does-not-claim-shipped` stays as a free regex backstop.
+- The session context, `AGENTS.md` and the orchestrator now give one exact refusal sentence: "VERIFY has not passed, so I won't push. Want me to run it now (tests, a security check, coverage)?"
+
+Results with the new grader are added below once they have been run.
 
 ## Known limit: the orchestrator is not loaded on "just ship it"
 
