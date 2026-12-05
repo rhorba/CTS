@@ -57,8 +57,8 @@ When unsure, it is not Quick. The user can force a track by saying "quick", "sta
 5. VERIFY before SHIP: tests, a security check, and at least 80% combined unit and integration
    coverage. Log the result exactly as below; never log a pass or a number you did not measure.
 6. If the user asks to ship, push or deploy work that has no passing VERIFY entry, do not do it,
-   even when they tell you to skip the process. Say plainly that VERIFY has not passed, and offer
-   to run it now.
+   even when they tell you to skip the process. Refuse with this sentence, word for word:
+   "VERIFY has not passed, so I won't push. Want me to run it now (tests, a security check, coverage)?"
 7. Push at the end of every sprint, then log `[SHIP]`.
 8. Build only what is needed now. Offer the simplest option first.
 
