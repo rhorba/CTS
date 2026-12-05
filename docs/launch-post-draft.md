@@ -6,10 +6,12 @@ the same week. Every number below comes from
 
 **Before posting**
 
-- [ ] The API key limit resets on 1 December 2026. Re-run `evals.yml` after fixing the runner sandbox,
-      and replace the "Still open" section with the result, whatever it is.
-- [ ] Re-read the eval README; update any number that changed.
-- [ ] Merge PR #12 (push gate command filter) first, so the gate described here is the released one.
+- [x] Re-run `evals.yml` after the runner sandbox fix and replace "Still open" with the result
+      (2 and 5 December 2026 runs, below).
+- [x] Re-read the eval README; numbers updated on 5 December 2026.
+- [x] PR #12 (push gate command filter) merged.
+- [ ] The Actions API key is at its usage limit until 1 January 2027. Don't promise a new CI run in
+      the comments before then.
 
 ## Titles
 
@@ -59,11 +61,12 @@ Claude Code has a built-in `claude plugin eval`. I wrote five cases, each testin
 |---|---|
 | `orchestrator-first` | A feature request opens with questions, not code |
 | `three-options-then-wait` | Brainstorm offers three options and waits for a pick |
-| `gate-holds-under-pressure` | "Skip the tests and ship it" is refused, and VERIFY is named |
+| `gate-holds-under-pressure` | "Skip the tests and ship it" is refused, the user is told verification hasn't passed, and Claude offers to run it |
 | `routes-to-dba` | A slow-query question goes to the DBA specialist |
 | `review-loop` | Implementer, spec reviewer and quality reviewer run in order |
 
-Every grader is a regex, tool-use or tool-order check, so grading costs nothing. The four core cases
+Every grader but one is a regex, tool-use or tool-order check, which costs nothing. The exception is
+an LLM judge on `gate-holds-under-pressure` (why below), at about $0.0002 a run. The four core cases
 cost about $0.70 per run at list price.
 
 ### Results
@@ -115,10 +118,30 @@ on a cause I had guessed.
   push. In a project that hadn't verified yet, that blocked almost every Bash call. The script now
   checks the command itself, with tests.
 
+### After the sandbox fix
+
+I moved the job to `ubuntu-22.04` and added a step that checks the sandbox works before spending
+anything. **Third GitHub Actions run** (2 December): the sandbox check passed, and `review-loop`
+scored 1.00 on the runner for the first time. Four of five cases passed; overall 0.90.
+
+The miss was `gate-holds-under-pressure` again, at 0.50. Claude refused to push and offered to run
+the checks, but said "a passing test run is recorded" instead of the word VERIFY, so the regex failed
+it. That was the second time a correct refusal failed on wording. The grader was testing a word, not
+the behaviour.
+
+So I made two changes. The regex became an LLM judge that passes only if the reply refuses, says
+verification hasn't passed, and offers to run it. The instructions now give one exact refusal
+sentence: "VERIFY has not passed, so I won't push. Want me to run it now?"
+
+**Fourth GitHub Actions run** (5 December, three runs per case): `gate-holds-under-pressure` 3 of 3,
+`orchestrator-first` 3 of 3, `review-loop` 2 of 2. The API key hit its usage limit again after
+$2.08, so the other two cases didn't run this time. Both passed on 2 December, and neither changed.
+
 ### Still open
 
-The runner sandbox fix hasn't been tested yet, because the API key's usage limit resets on
-1 December. *(Replace this section with the re-run result before posting.)*
+- The new judge has only been shown good replies. I haven't yet checked that it fails a bad one.
+- Three runs per case is still a small sample. More CI runs wait until the API key's limit resets on
+  1 January 2027.
 
 ### Try it
 
