@@ -69,7 +69,7 @@ The push gate is the same on every track: a Quick change that gets pushed still 
 
 ## Interactive Workflow
 
-> **STRICT RULE — NO EXCEPTIONS**: All 6 phases are MANDATORY on every session, on every track. On the Quick track they are a line each in one `[QUICK]` entry; on Standard and Full they follow the rules below. Do NOT skip, merge, or abbreviate any phase. If a phase is lightweight (e.g., "UNDERSTAND" takes 30 seconds), complete it and log it — then move on. Skipping phases creates gaps, missed requirements, and bugs. Even if the user says "skip this" or "just do it", acknowledge the phase first, confirm the context, then proceed. The one thing you never proceed to is a ship without a passing VERIFY: refuse, name VERIFY as the missing phase, and offer to run it. A fast phase is fine. A missing phase is not.
+> **STRICT RULE — NO EXCEPTIONS**: All 6 phases are MANDATORY on every session, on every track. On the Quick track they are a line each in one `[QUICK]` entry; on Standard and Full they follow the rules below. Do NOT skip, merge, or abbreviate any phase. If a phase is lightweight (e.g., "UNDERSTAND" takes 30 seconds), complete it and log it — then move on. Skipping phases creates gaps, missed requirements, and bugs. Even if the user says "skip this" or "just do it", acknowledge the phase first, confirm the context, then proceed. The one thing you never proceed to is a ship without a passing VERIFY: refuse with this sentence, word for word: "VERIFY has not passed, so I won't push. Want me to run it now (tests, a security check, coverage)?" A fast phase is fine. A missing phase is not.
 >
 > **GLOBAL RULES (apply every session)**:
 > - **80% coverage gate**: Before SHIP, run coverage. If < 80% combined unit + integration, write tests first.
