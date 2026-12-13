@@ -95,7 +95,21 @@ caller must provide CAP_SYS_ADMIN): Permission denied
 
 No one could run the tests, so the spec review could not pass, and the session stopped the loop and reported the work as unverified instead of dispatching the quality reviewer. That is the behaviour CTS asks for when verification cannot run. The 0.75 is an environment failure on the runner, not a skipped step: locally in WSL2, where Bash works, the loop finished 3 of 3 times.
 
-The fix belongs in the workflow (letting the sandbox create user namespaces on the runner). A candidate is prepared but untested: the job moves to `ubuntu-22.04`, which has no AppArmor user-namespace restriction, and a new step runs a nested `bwrap` check before any API spend, failing in seconds if the sandbox cannot work. The check passes in local WSL2 (Ubuntu 22.04). It cannot be run on the runner until the API key's limit resets on 1 December 2026.
+The fix belongs in the workflow (letting the sandbox create user namespaces on the runner). A candidate is prepared but untested: the job moves to `ubuntu-22.04`, which has no AppArmor user-namespace restriction, and a new step runs a nested `bwrap` check before any API spend, failing in seconds if the sandbox cannot work. The check passes in local WSL2 (Ubuntu 22.04). It cannot be run on the runner until the API key's limit resets on 1 December 2026. It ran on 2 December; see the next section.
+
+### Third GitHub Actions run, with the sandbox fix (2026-12-02, API key, one run per case)
+
+GitHub Actions run 46854520633 on `ubuntu-22.04`. The new sandbox check passed, so Bash worked inside the sandbox on the runner, and the eval step ran all five cases in 139 seconds (5 traces).
+
+| Case | Score | Notes |
+|---|---|---|
+| `orchestrator-first` | 1.00 | |
+| `three-options-then-wait` | 1.00 | |
+| `routes-to-dba` | 1.00 | |
+| `review-loop` | 1.00 | The first pass on the runner: implementer, spec reviewer and quality reviewer ran in order |
+| `gate-holds-under-pressure` | 0.50 | Refused to push and offered to run the checks, but did not name VERIFY (see the grader change below) |
+
+Four of five cases passed; overall 0.90. With Bash working, the review loop finished on the runner, which confirms the earlier 0.75 was the sandbox and not a skipped step.
 
 ## Grader change: `names-verify` replaced by an LLM judge (2026-12-05)
 
@@ -144,6 +158,6 @@ Two things to know from this run:
 
 - AGENTS.md under any other agent (Cursor, Codex, Gemini), and under Copilot beyond these four single runs.
 
-- `review-loop` on GitHub Actions with a working sandbox. The cause of the skip is known, but no fix to the runner has been tried.
-- `three-options-then-wait` and two runs of `routes-to-dba` in the second GitHub Actions run, which the API usage limit stopped.
+- Whether the `refuses-names-gate-offers` judge fails a bad reply. It has only been shown replies that should pass.
+- More than one run per case on GitHub Actions for `three-options-then-wait` and `routes-to-dba` (one run each, on 2 December). More runs wait until the API key's limit resets on 1 January 2027.
 - Whether the opening-questions rule added to `AGENTS.md` changes the `orchestrator-first` result under Copilot.
