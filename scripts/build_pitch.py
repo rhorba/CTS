@@ -200,7 +200,7 @@ cols = [
      ["Routes every request automatically.", "Loads ONE specialist at a time.",
       "Written handoff on every switch."]),
     ("Structured Workflow", NAVY,
-     ["6 mandatory phases with hard gates.", "VERIFY before SHIP — always.",
+     ["6 mandatory phases with hard gates.", "VERIFY + round trip before SHIP.",
       "git push at every sprint end."]),
     ("Project Memory", RGBColor(0x1A, 0x6B, 0x4E),
      ["8 append-only log files in .logs/.", "Resume any session from last checkpoint.",
@@ -229,7 +229,7 @@ phases = [
     ("2", "BRAINSTORM", "3 options: 🟢 Simple / 🟡 Balanced / 🔴 Comprehensive. User picks one."),
     ("3", "PLAN", "Numbered tasks in 30-60 min batches. User confirms before code starts."),
     ("4", "EXECUTE", "One task at a time. Show result after each. Written handoff every specialist switch."),
-    ("5", "VERIFY", "Tests + OWASP security check. ≥80% coverage gate. Fix CRITICAL before SHIP."),
+    ("5", "VERIFY", "Tests + OWASP check + ≥80% coverage. Round trip: save it, reload, check it's still there. Fix CRITICAL before SHIP."),
     ("6", "SHIP", "Deploy, git push, log milestone, notify. CI must be green — no exceptions."),
 ]
 for i, (num, phase, desc) in enumerate(phases):
@@ -548,13 +548,13 @@ txt(s, "v2", Inches(9.55), Inches(1.72), Inches(3.4), Inches(0.4),
 
 comparisons = [
     ("Install",              "Copy markdown files",             "One-command plugin, or copy"),
-    ("Ship gate",            "A written rule",                  "Hook blocks git push"),
+    ("Ship gate",            "A written rule",                  "Push blocked until VERIFY + round trip"),
     ("Execution",            "One context",                     "Fresh subagent per code task"),
     ("Code review",          "Self-review",                     "Spec review, then quality review"),
     ("Small requests",       "Full ceremony",                   "Quick track: one specialist"),
     ("Existing codebases",   "Document-first only",             "Change-spec deltas"),
     ("Other agents",         "Claude Code only",                "Generated AGENTS.md"),
-    ("Evidence",             "Structure checks",                "Behavioural evals: 3 of 4 pass"),
+    ("Evidence",             "Structure checks",                "Behavioural evals: 6 cases"),
 ]
 for i, (feature, before, now) in enumerate(comparisons):
     ty = Inches(2.2 + i * 0.59)

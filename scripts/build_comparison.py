@@ -100,7 +100,7 @@ LANDSCAPE = [
      "Not role based",
      "Not role based"],
     ["Hooks and memory",
-     "Push gate, session resume and session close hooks; eight project log files",
+     "Push gate (verification, coverage and a round trip), session resume and session close hooks; eight project log files",
      "Not covered in the sources reviewed",
      "Hooks across many events; memory persistence",
      "Not covered in the sources reviewed",
@@ -139,9 +139,10 @@ LANDSCAPE = [
 DIFFERENTIATORS = [
     ["What CTS does", "How it is backed", "Where to look"],
     ["Blocks a push until verification is logged",
-     "A hook stops <b>git push</b> unless the latest VERIFY entry is a pass, is newer than the last SHIP, "
-     "and logged coverage is at least 80%. The same script works as a plain git pre-push hook under any agent.",
-     "hooks/push-gate.sh, 13 behaviour tests"],
+     "A hook stops <b>git push</b> unless the latest VERIFY entry is a pass with a round trip, is "
+     "newer than the last SHIP, and logged coverage is at least 80%. It also works as a git pre-push hook "
+     "under any agent.",
+     "hooks/push-gate.sh, 26 behaviour tests"],
     ["Covers the whole product, not only the code",
      "23 specialists, including UX, UI, motion, security, DBA, copy, content and marketing, "
      "loaded one at a time. This is the clearest gap in the engineering-focused alternatives.",
@@ -174,9 +175,10 @@ LIMITS = [
     "skipped the quality reviewer, and one refusal to ship did not name VERIFY. After wording fixes both cases "
     "passed three of three locally. A further check, that the orchestrator loads when "
     "a user demands to ship untested code, failed in 6 of 6 runs and was removed from scoring: Claude holds "
-    "the gate, but on its own.",
-    "<b>The push gate checks the log, not the tests.</b> It catches a skipped VERIFY phase. It cannot tell "
-    "whether a logged pass was earned.",
+    "the gate, but on its own. A new sixth case, checking that VERIFY catches a post lost on "
+    "restart, has not been run yet.",
+    "<b>The push gate checks the log, not the tests.</b> It catches a skipped VERIFY or round trip, but cannot "
+    "tell whether either was earned.",
     "<b>Hooks and subagents need the plugin install.</b> AGENTS.md has been tried in one other agent only: "
     "GitHub Copilot CLI passed three of four prompts after fixes; it still skips the opening questions.",
 ]
