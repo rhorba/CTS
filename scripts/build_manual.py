@@ -224,7 +224,8 @@ principles = [
                           "About 2-4K tokens of routing on the Quick track and 6-8K on Standard, against about 37K if all skills were loaded at once."),
     ("Project Memory", "Eight append-only log files in .logs/. Resume any session exactly where "
                         "you left off. Decisions, bugs, and risks never disappear."),
-    ("Strict Process", "6 mandatory phases with hard gates. VERIFY before SHIP — always. "
+    ("Strict Process", "6 mandatory phases with hard gates. VERIFY before SHIP — always, including a "
+                        "round trip: save it, reload, check it is still there. "
                         "CI must be green. >=80% test coverage enforced."),
 ]
 for name, desc in principles:
@@ -238,7 +239,7 @@ add_table(
         ["claude-team-skills/skills/", "23 skill directories — each with SKILL.md and a references/ deep-dive file"],
         ["claude-team-skills/agents/", "implementer, spec-reviewer, quality-reviewer"],
         ["claude-team-skills/hooks/", "session-start, push-gate, session-end (POSIX shell)"],
-        ["claude-team-skills/evals/", "Four behavioural eval cases and their recorded results"],
+        ["claude-team-skills/evals/", "Six behavioural eval cases and their recorded results"],
         ["claude-team-skills/templates/CLAUDE.md", "Entry point for a copy install — copy to your project root"],
         ["claude-team-skills/templates/AGENTS.md", "Generated entry point for other coding agents"],
         ["claude-team-skills/QUICKSTART.md", "Cheat sheet for ongoing use"],
@@ -262,14 +263,14 @@ add_table(
     ["Capability", "Version 1.1", "Version 2"],
     [
         ["Install", "Copy markdown files", "One-command Claude Code plugin, or copy"],
-        ["Ship gate", "A written rule", "A hook blocks git push until VERIFY and coverage are logged"],
+        ["Ship gate", "A written rule", "A hook blocks git push until VERIFY, a round trip and coverage are logged"],
         ["Session memory", "Read on request", "Hooks load the last summary and close unfinished sessions"],
         ["Execution", "One context", "A fresh implementer subagent per code task"],
         ["Code review", "Self-review", "Spec review, then quality review, both read-only"],
         ["Small requests", "Full ceremony", "Quick track: one specialist, one log entry"],
         ["Existing codebases", "Document-first only", "Change-spec workflow with spec deltas"],
         ["Other agents", "Claude Code only", "Generated AGENTS.md and an optional git pre-push gate"],
-        ["Evidence", "Structure checks", "Behavioural evals: 3 of 4 cases pass (evals/README.md)"],
+        ["Evidence", "Structure checks", "Behavioural evals: six cases, results in evals/README.md"],
     ],
     col_widths=[1.5, 1.7, 3.3]
 )
@@ -294,6 +295,14 @@ code_block("/plugin marketplace add rhorba/CTS\n/plugin install cts@rhorba-cts")
 body(
     "The 23 specialists load as plugin skills (cts:orchestrator, cts:tester, ...), together with three agents "
     "and three hooks. Nothing is copied into your project. The hooks are POSIX shell; on Windows they need Git Bash."
+)
+
+h2("Upgrading an existing project")
+body(
+    "The push gate now also checks for a round trip (see The Push Gate in chapter 3). After you update the "
+    "plugin, an existing CTS project cannot push until its next [VERIFY] entry in .logs/issues.md has a "
+    "Round-trip line. Earlier entries are not re-checked; the gate reads only the latest one. The same "
+    "applies when push-gate.sh is installed as a git pre-push hook."
 )
 
 h2("Option B — Copy the files")
@@ -396,8 +405,15 @@ phases = [
      []),
     ("Phase 5 — VERIFY", "issues.md",
      "Run tests (unit + integration + e2e). Run OWASP security checklist minimum. "
-     "Fix all CRITICAL and HIGH issues before proceeding. Coverage gate: >=80% combined unit + integration.",
-     []),
+     "Fix all CRITICAL and HIGH issues before proceeding. Coverage gate: >=80% combined unit + integration. "
+     "Round trip: do the change through the real interface (UI, API or CLI), reload or restart, and check "
+     "the result is still there.",
+     [
+         "Log it in the [VERIFY] entry: \"- Round-trip: pass — what you did, how you reloaded, what you saw\"",
+         "When nothing is saved, published or sent: \"- Round-trip: n/a — reason\"",
+         "If the result is gone or wrong: \"- Round-trip: fail — what was missing\", Status: fail, "
+         "then a failing test that reproduces it, then the fix",
+     ]),
     ("Phase 6 — SHIP", "activity.md",
      "Commit, deploy, git push (mandatory every sprint). Update documentation. "
      "CI must be green — no exceptions. Log SHIP milestone.",
@@ -421,9 +437,37 @@ add_table(
     [
         ["BRAINSTORM → PLAN", "User must pick one of 3 options", "Orchestrator waits — never self-proceeds"],
         ["PLAN → EXECUTE", "User must confirm the task plan", "No code generated until confirmed"],
-        ["VERIFY → SHIP", "Tests pass + security check pass + >=80% coverage", "SHIP is blocked even if user says \"ship it\""],
+        ["VERIFY → SHIP", "Tests pass + security check pass + >=80% coverage + round trip logged", "SHIP is blocked even if user says \"ship it\""],
     ],
     col_widths=[1.8, 2.5, 2.2]
+)
+
+h2("The Push Gate")
+body(
+    "With the plugin installed, a hook checks the logs before every git push in a project that has a .logs/ "
+    "directory. The push is blocked unless:"
+)
+for item in [
+    "the latest [VERIFY] entry in .logs/issues.md says Status: pass,",
+    "that entry has a Round-trip line: pass followed by what was checked, or n/a followed by a reason,",
+    "it is newer than the last [SHIP] entry in .logs/activity.md, and",
+    "the latest coverage line in .logs/metrics.md is at least 80%, or n/a with a reason.",
+]:
+    bullet(item)
+body("A passing entry looks like this:")
+code_block(
+    "### [2026-12-14 10:30] [VERIFY] -- Publish posts\n"
+    "- Tests: 24 passed / 0 failed\n"
+    "- Security: pass\n"
+    "- Round-trip: pass — published a post, restarted the app, the post is listed\n"
+    "- Status: pass"
+)
+body(
+    "Why a round trip: coverage shows the code ran, not that the outcome lasted. A post can be \"published\" "
+    "into memory, pass every unit test at 100% coverage, and be gone after a restart. The gate blocks a "
+    "missing Round-trip line, a failed one, and a pass or n/a with nothing after it. Like the rest of the "
+    "gate, it checks what was logged; it cannot tell whether the round trip really happened. The "
+    "round-trip-before-ship eval tests that Claude does one."
 )
 
 h2("Handling Shortcut Requests")

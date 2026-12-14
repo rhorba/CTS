@@ -11,7 +11,9 @@ In a Claude Code session:
 
 The 23 specialists load as plugin skills (`cts:orchestrator`, `cts:tester`, …). Nothing is copied into your project, and updates arrive with the plugin.
 
-The plugin also installs three hooks: one loads the CTS rules and your last session summary at session start, one blocks `git push` until VERIFY and coverage are logged, and one closes unfinished sessions in `.logs/sessions.md`. They are POSIX shell scripts; on Windows they need Git Bash, which Claude Code uses by default when it is installed. Option B does not include the hooks.
+The plugin also installs three hooks: one loads the CTS rules and your last session summary at session start, one blocks `git push` until VERIFY, a round trip and coverage are logged, and one closes unfinished sessions in `.logs/sessions.md`. They are POSIX shell scripts; on Windows they need Git Bash, which Claude Code uses by default when it is installed. Option B does not include the hooks.
+
+**Upgrading an existing project.** The push gate now also wants a `Round-trip:` line in the latest `[VERIFY]` entry of `.logs/issues.md`: `pass` followed by what was checked (saved through the real interface, reloaded, still there), or `n/a` followed by a reason when nothing is saved. After you update the plugin, an existing CTS project cannot push until its next `[VERIFY]` entry has that line. The same applies when `push-gate.sh` is used as a git pre-push hook.
 
 ## Option B: Copy the files
 

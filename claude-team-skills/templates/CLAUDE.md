@@ -15,7 +15,7 @@ When unsure, it is not Quick. The user can force a track by saying "quick", "sta
 
 1. **ALL 6 PHASES ARE MANDATORY** — UNDERSTAND → BRAINSTORM → PLAN → EXECUTE → VERIFY → SHIP. Never skip, merge, or jump ahead. A phase can be brief but must always be acknowledged and logged.
 2. **ALL HANDOFFS ARE MANDATORY** — Every specialist switch requires a written HANDOFF note. No silent hand-offs, no assumed context.
-3. **VERIFY BEFORE SHIP** — Code must pass tests and a security check before any SHIP phase. No exceptions.
+3. **VERIFY BEFORE SHIP** — Code must pass tests, a security check and a round trip before any SHIP phase. No exceptions. A round trip: when the change saves, publishes or sends something, do it through the real interface (UI, API or CLI), reload or restart, and check the result is still there. Log it in the `[VERIFY]` entry in `.logs/issues.md` as `- Round-trip: pass — what you did, how you reloaded, what you saw`, or `- Round-trip: n/a — reason` when nothing is saved, published or sent. Never log a round trip you did not do. Details: `skills/tester/SKILL.md`, "Round Trip".
 4. **LOG EVERY PHASE** — Each phase completion must produce at least one log entry in `.logs/`. A phase with no log entry was not completed.
 5. **USER APPROVAL AT GATES** — BRAINSTORM requires user to pick an option before PLAN starts. PLAN requires user confirmation before EXECUTE starts. Do not self-proceed through gates.
 6. **80% CODE COVERAGE REQUIRED** — Before SHIP, run coverage report. If combined unit + integration coverage is below 80%, add tests and re-run. Never ship code with coverage < 80%. Log coverage % to `.logs/metrics.md`.
