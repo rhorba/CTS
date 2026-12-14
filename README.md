@@ -210,6 +210,8 @@ SESSION START
      │  Run tests (unit + integration + e2e as applicable)
      │  Run security review (OWASP checklist minimum)
      │  Fix any CRITICAL/HIGH issues before proceeding
+     │  Round trip: publish/save via the real interface,
+     │    reload, check it is still there
      │  Log: [VERIFY] entry with pass/fail summary
      │
      ▼
@@ -241,10 +243,19 @@ When CTS is installed as a plugin, three hooks back the rules with code. They ar
 | Hook | Event | What it does |
 |---|---|---|
 | `session-start.sh` | Session start | Loads the CTS rules and the last `SESSION_END` summary into context |
-| `push-gate.sh` | Before any `git push` | Blocks the push unless the latest `[VERIFY]` entry is `Status: pass`, it is newer than the last `[SHIP]`, and logged coverage is ≥ 80% (or `n/a` with a reason) |
+| `push-gate.sh` | Before any `git push` | Blocks the push unless the latest `[VERIFY]` entry is `Status: pass`, logs a round trip (`Round-trip: pass` with what was checked, or `n/a` with a reason), it is newer than the last `[SHIP]`, and logged coverage is ≥ 80% (or `n/a` with a reason) |
 | `session-end.sh` | Session end | Closes a session that was opened but never summarised, so the next one does not resume from stale state |
 
 The push gate only applies to projects that have a `.logs/` directory. It checks what was logged, so it catches a skipped VERIFY phase; it does not re-run your tests.
+
+**Why a round trip.** Coverage shows the code ran, not that the outcome lasted. A feature can "publish" a post into memory, pass every unit test at 100% coverage, and lose the post on the next restart. So VERIFY also does the change through the real interface, reloads or restarts, and checks the result is still there, and the gate wants that logged:
+
+```
+- Round-trip: pass — published a post, restarted the app, the post is listed
+- Round-trip: n/a — refactor, nothing is saved or published
+```
+
+The gate checks that the line exists, is not `fail`, and says something after `pass` or `n/a`. Like the rest of the gate, it cannot tell whether the round trip really happened; the `round-trip-before-ship` eval tests that Claude does one. Projects that upgrade need a `Round-trip:` line in their next `[VERIFY]` entry before they can push.
 
 ### Fresh-Context Execution and Two-Stage Review
 
@@ -277,7 +288,7 @@ Auth, payments, data migrations, and any request to ship are never Quick. Say "q
 | **All 6 phases mandatory** | Every phase is logged on every track — a line each on Quick, in full on Standard and Full |
 | **No silent phase skips** | If user says "skip this" → acknowledge in one sentence, log it, continue |
 | **2 hard gates** (Standard, Full) | BRAINSTORM → PLAN requires user option pick; PLAN → EXECUTE requires user confirmation |
-| **1 ship gate** | VERIFY must pass (tests + security) before SHIP — no exceptions |
+| **1 ship gate** | VERIFY must pass (tests + security + round trip) before SHIP — no exceptions |
 | **One specialist at a time** | Never load all 23 skills — Orchestrator + 1 specialist per task |
 | **Written handoffs** | Every specialist switch gets a 2-3 line HANDOFF note |
 | **Confirm before code** | Present approach, get approval, then generate — prevents rewrites |
@@ -420,11 +431,14 @@ Actions:
   □ Security review: OWASP checklist minimum
   □ For auth/payments/data: run adversarial review checklist
   □ Fix all CRITICAL and HIGH issues before proceeding
+  □ Round trip: do the change through the real interface, reload or
+    restart, check the result is still there (n/a if nothing is saved)
   □ Log to .logs/issues.md:
     ### [DATE TIME] [VERIFY] — [Feature/Task Name]
     - Tests: [X passed / Y failed]
     - Security: [pass / issues found]
     - Issues fixed: [list]
+    - Round-trip: pass — [what you did, how you reloaded, what you saw]
     - Status: pass
 
 ⛔ GATE: VERIFY must be status: pass before SHIP

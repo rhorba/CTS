@@ -30,6 +30,23 @@ For any change in behaviour, the test comes before the code:
 
 Bug fixes start the same way: reproduce the bug as a failing test, then fix it. Skip test-first only for work with no behaviour to assert (docs, config, pure styling).
 
+## Round Trip: Publish, Reload, Verify
+Coverage proves the code ran. It does not prove the result survived. A post can be "published" into memory, pass every unit test at 100% coverage, and be gone after a restart. So in VERIFY, for every change that saves, publishes or sends something a user will come back to:
+
+1. **Do it through the real interface**: the UI, the API or the CLI, the way a user would, not by calling the object the unit tests already use.
+2. **Reload**: a page reload, a new client, a new process, or a new database connection. Nothing from the first step may still be in memory.
+3. **Verify**: the result is still there and correct (right content, right owner, listed where the user would look).
+
+| Interface | Round trip |
+|---|---|
+| Web UI | Playwright: create it, `page.reload()`, assert it is shown |
+| API | `POST`, then `GET` from a new client or session, assert the body |
+| CLI | Run the write command, then the read command as a new process |
+| Database | Commit, then read on a new connection |
+| Message / mail | Send, then read it back from the receiving side |
+
+Log it in the `[VERIFY]` entry: `- Round-trip: pass — [what you did, how you reloaded, what you saw]`, or `- Round-trip: n/a — [reason]` when nothing is saved, published or sent. If the result is gone or wrong, log `- Round-trip: fail — [what was missing]` and `Status: fail`, write a failing test that reproduces it, then fix. The push gate blocks a push whose latest VERIFY has no round trip, a failed one, or a pass with nothing after it.
+
 ## Test Writing Rules
 1. **AAA pattern**: Arrange → Act → Assert
 2. **One assertion concept per test** (can have multiple asserts for same concept)

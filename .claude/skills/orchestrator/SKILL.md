@@ -65,7 +65,7 @@ Every request runs on one of three tracks. The track sets how deep each phase go
 - Verify: [how it was checked, or "advice only — nothing executed"]
 ```
 
-The push gate is the same on every track: a Quick change that gets pushed still needs a passing `[VERIFY]` entry and a coverage line.
+The push gate is the same on every track: a Quick change that gets pushed still needs a passing `[VERIFY]` entry with a `Round-trip:` line, and a coverage line.
 
 ## Interactive Workflow
 
@@ -233,6 +233,8 @@ Run coverage report → check combined unit + integration coverage
 📝 Log: coverage % to .logs/metrics.md
 ```
 
+**Round-trip check (mandatory)**: coverage shows the code ran, not that the result lasts. When the change saves, publishes or sends something a user will come back to, do it through the real interface (the UI, the API or the CLI, not the test's own objects), reload or restart (a page reload, a new client, process or DB connection), and check the result is still there and correct. The Tester skill has the recipe for each kind of interface. If nothing is saved, published or sent (a refactor, docs, styling), log `n/a` with the reason. A failed round trip is a failed VERIFY.
+
 **Log formats the push gate reads (exact)**. When CTS is installed as a plugin, a hook blocks `git push` until both entries exist:
 
 ```
@@ -240,6 +242,8 @@ Run coverage report → check combined unit + integration coverage
 ### [YYYY-MM-DD HH:MM] [VERIFY] — [what was verified]
 - Tests: [X passed / Y failed]
 - Security: [pass / issues found]
+- Round-trip: pass — [what you did, how you reloaded, what you saw]
+- Round-trip: n/a — [reason, e.g. refactor, nothing is saved or published]
 - Status: pass
 
 .logs/metrics.md
@@ -247,7 +251,7 @@ Run coverage report → check combined unit + integration coverage
 - [YYYY-MM-DD] Coverage: n/a — [reason, e.g. documentation only]
 ```
 
-Log `Status: fail` honestly when checks fail; fix, re-verify, and log a new entry. Each `[SHIP]` entry consumes one passing `[VERIFY]`, so new changes need a new verification. Never write `Status: pass` or a coverage number you did not measure in order to get past the gate.
+Log `Status: fail` honestly when checks fail; fix, re-verify, and log a new entry. Each `[SHIP]` entry consumes one passing `[VERIFY]`, so new changes need a new verification. Never write `Status: pass`, a coverage number you did not measure, or a round trip you did not do, in order to get past the gate.
 
 ## Phase 6: SHIP
 

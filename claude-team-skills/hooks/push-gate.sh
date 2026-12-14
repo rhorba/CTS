@@ -6,7 +6,11 @@
 #   1. the most recent [VERIFY] entry in .logs/issues.md has "Status: pass", and
 #   2. there are more passing [VERIFY] entries than [SHIP] entries in .logs/activity.md
 #      (each ship consumes one verification), and
-#   3. the latest coverage line in .logs/metrics.md is >= 80%, or is "n/a".
+#   3. the latest coverage line in .logs/metrics.md is >= 80%, or is "n/a", and
+#   4. that latest [VERIFY] entry has a "Round-trip:" line saying "pass" with what was checked,
+#      or "n/a" with a reason. A round trip is: do the thing through the real interface (publish,
+#      save, send), reload or restart, and check the result is still there. Coverage shows the
+#      code ran; a round trip shows the outcome survived.
 
 project=${CLAUDE_PROJECT_DIR:-.}
 logs="$project/.logs"
@@ -36,21 +40,49 @@ block() {
 issues="$logs/issues.md"
 [ -f "$issues" ] || block "no .logs/issues.md, so VERIFY has not been logged."
 
-# Prints "<passing VERIFY count> <status of the last VERIFY entry>".
+# Prints "<passing VERIFY count> <status of the last VERIFY entry> <its round trip>".
+# An entry runs from its "### " heading to the next one. Only entries with a Status line count.
+# The round trip is one of: pass, na, fail, missing, pass-empty, na-empty.
 verify=$(awk '
-  /^### /                   { in_verify = ($0 ~ /\[VERIFY\]/) }
-  in_verify && /^- Status:/ {
-    last = ($0 ~ /Status:[ \t]*pass/) ? "pass" : "fail"
-    if (last == "pass") passes++
-    in_verify = 0
+  function close_entry() {
+    if (in_verify && status != "") {
+      last = status
+      last_rt = (rt == "") ? "missing" : rt
+      if (status == "pass") passes++
+    }
+    in_verify = 0; status = ""; rt = ""
   }
-  END { print passes + 0, (last == "" ? "none" : last) }
+  /^### / { close_entry(); in_verify = ($0 ~ /\[VERIFY\]/); next }
+  in_verify && status == "" && /^- Status:/ {
+    status = ($0 ~ /Status:[ \t]*pass/) ? "pass" : "fail"
+  }
+  in_verify && rt == "" && /^- Round-trip:/ {
+    line = $0
+    sub(/^- Round-trip:[ \t]*/, "", line)
+    if (line ~ /^[Pp][Aa][Ss][Ss]/)      { kind = "pass"; rest = substr(line, 5) }
+    else if (line ~ /^[Nn]\/[Aa]/)       { kind = "na";   rest = substr(line, 4) }
+    else                                 { kind = "fail"; rest = "" }
+    # The evidence or reason must say something: at least three letters or digits.
+    gsub(/[^A-Za-z0-9]/, "", rest)
+    rt = (kind != "fail" && length(rest) < 3) ? kind "-empty" : kind
+  }
+  END { close_entry(); print passes + 0, (last == "" ? "none" : last), last_rt }
 ' "$issues")
-passes=${verify% *}
-last=${verify#* }
+set -- $verify
+passes=$1
+last=$2
+round_trip=${3:-missing}
 
 [ "$last" = "none" ] && block "no [VERIFY] entry with a Status line in .logs/issues.md."
 [ "$last" = "pass" ] || block "the latest [VERIFY] entry is not 'Status: pass'. Fix the failures and re-verify."
+
+case "$round_trip" in
+  pass | na) ;;
+  fail) block "the latest [VERIFY] entry logs a failed round trip: the result did not survive a reload. Fix it and re-verify." ;;
+  pass-empty) block "'Round-trip: pass' must say what was checked, e.g. 'Round-trip: pass — published a post, restarted the app, the post is listed'." ;;
+  na-empty) block "'Round-trip: n/a' must give a reason, e.g. 'Round-trip: n/a — refactor, nothing is saved or published'." ;;
+  *) block "the latest [VERIFY] entry has no 'Round-trip:' line. Do the change through the real interface (publish, save, send), reload or restart, check the result is still there, and log 'Round-trip: pass — what you checked', or 'Round-trip: n/a — reason' when nothing is saved or published." ;;
+esac
 
 ships=0
 if [ -f "$logs/activity.md" ]; then

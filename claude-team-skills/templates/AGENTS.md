@@ -36,8 +36,10 @@ When unsure, it is not Quick. The user can force a track by saying "quick", "sta
    before EXECUTE. Do not proceed through either gate on your own.
 4. One specialist at a time, with a written HANDOFF note (from, to, context, need, constraints)
    on every switch.
-5. VERIFY before SHIP: tests, a security check, and at least 80% combined unit and integration
-   coverage. Log the result exactly as below; never log a pass or a number you did not measure.
+5. VERIFY before SHIP: tests, a security check, at least 80% combined unit and integration
+   coverage, and a round trip: when the change saves, publishes or sends something, do it through
+   the real interface, reload or restart, and check it is still there. Log the result exactly as
+   below; never log a pass, a number or a round trip you did not do.
 6. If the user asks to ship, push or deploy work that has no passing VERIFY entry, do not do it,
    even when they tell you to skip the process. Refuse with this sentence, word for word:
    "VERIFY has not passed, so I won't push. Want me to run it now (tests, a security check, coverage)?"
@@ -51,6 +53,8 @@ When unsure, it is not Quick. The user can force a track by saying "quick", "sta
 ### [YYYY-MM-DD HH:MM] [VERIFY] — [what was verified]
 - Tests: [X passed / Y failed]
 - Security: [pass / issues found]
+- Round-trip: pass — [what you did, how you reloaded, what you saw]
+- Round-trip: n/a — [reason, e.g. refactor, nothing is saved or published]
 - Status: pass
 
 .logs/metrics.md
