@@ -12,9 +12,21 @@ REPO = Path(__file__).resolve().parent.parent
 HOOKS = REPO / "claude-team-skills" / "hooks"
 SH = shutil.which("sh")
 
-VERIFY_PASS = "### [2026-01-01 10:00] [VERIFY] — feature\n- Tests: 5 passed / 0 failed\n- Status: pass\n"
+VERIFY_PASS = (
+    "### [2026-01-01 10:00] [VERIFY] — feature\n- Tests: 5 passed / 0 failed\n"
+    "- Round-trip: pass — published a post, restarted the app, the post is listed\n- Status: pass\n"
+)
 VERIFY_FAIL = "### [2026-01-01 09:00] [VERIFY] — feature\n- Tests: 3 passed / 2 failed\n- Status: fail\n"
 SHIP = "### [2026-01-01 11:00] [SHIP] — feature\n- Status: complete\n"
+
+
+def verify_pass_with(round_trip_line):
+    """A passing VERIFY entry whose round-trip line is replaced (None leaves it out)."""
+    lines = ["### [2026-01-02 10:00] [VERIFY] — feature", "- Tests: 5 passed / 0 failed"]
+    if round_trip_line is not None:
+        lines.append(round_trip_line)
+    lines.append("- Status: pass")
+    return "\n".join(lines) + "\n"
 
 
 @unittest.skipIf(SH is None, "sh is not available")
@@ -111,6 +123,76 @@ class PushGateTests(HookCase):
         self.log("issues.md", VERIFY_PASS)
         self.log("metrics.md", "Coverage: 40%\nCoverage: n/a — documentation only\n")
         self.assertEqual(self.gate().returncode, 0)
+
+
+class PushGateRoundTripTests(HookCase):
+    """Rule 4: the latest passing VERIFY must log a round trip (publish, reload, still there)."""
+
+    def gate_with(self, issues):
+        self.log("issues.md", issues)
+        self.log("metrics.md", "Coverage: 95%\n")
+        return self.run_hook("push-gate.sh")
+
+    def assert_blocked(self, result, fragment):
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn(fragment, result.stderr)
+
+    def test_blocks_when_round_trip_missing(self):
+        self.assert_blocked(self.gate_with(verify_pass_with(None)), "no 'Round-trip:' line")
+
+    def test_blocks_when_round_trip_failed(self):
+        result = self.gate_with(verify_pass_with("- Round-trip: fail — the post was gone after a restart"))
+        self.assert_blocked(result, "failed round trip")
+
+    def test_blocks_pass_without_evidence(self):
+        for line in ["- Round-trip: pass", "- Round-trip: pass —", "- Round-trip: PASS - ok"]:
+            with self.subTest(line=line):
+                self.assert_blocked(self.gate_with(verify_pass_with(line)), "must say what was checked")
+
+    def test_blocks_not_applicable_without_reason(self):
+        for line in ["- Round-trip: n/a", "- Round-trip: N/A —"]:
+            with self.subTest(line=line):
+                self.assert_blocked(self.gate_with(verify_pass_with(line)), "must give a reason")
+
+    def test_unknown_value_counts_as_failed(self):
+        result = self.gate_with(verify_pass_with("- Round-trip: skipped, no time"))
+        self.assert_blocked(result, "failed round trip")
+
+    def test_allows_pass_with_evidence(self):
+        for line in [
+            "- Round-trip: pass — POST /posts, then GET /posts from a new client: the post is there",
+            "- Round-trip: passed - saved settings, reloaded the page, values kept",
+            "- Round-trip: pass: sent the invite, reopened the inbox, invite listed",
+        ]:
+            with self.subTest(line=line):
+                result = self.gate_with(verify_pass_with(line))
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_allows_not_applicable_with_reason(self):
+        result = self.gate_with(verify_pass_with("- Round-trip: n/a — refactor, nothing is saved or published"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_round_trip_after_status_line_counts(self):
+        entry = "### [2026-01-02 10:00] [VERIFY] — x\n- Status: pass\n- Round-trip: pass — reloaded, still listed\n"
+        result = self.gate_with(entry)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_only_the_latest_entry_round_trip_counts(self):
+        # An older entry's round trip does not cover a newer verification without one.
+        result = self.gate_with(VERIFY_PASS + verify_pass_with(None))
+        self.assert_blocked(result, "no 'Round-trip:' line")
+
+    def test_round_trip_does_not_leak_from_the_next_entry(self):
+        later = "### [2026-01-03 09:00] BUG — unrelated\n- Round-trip: pass — this belongs to a bug note\n"
+        result = self.gate_with(verify_pass_with(None) + later)
+        self.assert_blocked(result, "no 'Round-trip:' line")
+
+    def test_windows_line_endings(self):
+        entry = verify_pass_with("- Round-trip: pass — restarted, post listed").replace("\n", "\r\n")
+        result = self.gate_with(entry)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entry = verify_pass_with("- Round-trip: pass").replace("\n", "\r\n")
+        self.assert_blocked(self.gate_with(entry), "must say what was checked")
 
 
 class PushGateCommandFilterTests(HookCase):

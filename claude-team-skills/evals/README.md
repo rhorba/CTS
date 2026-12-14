@@ -1,6 +1,6 @@
 # CTS behavioural evals
 
-Five cases that check what CTS claims, using Claude Code's built-in `claude plugin eval`. Every grader but one is a regex, tool-use, or tool-order check, which costs nothing. The exception is an LLM judge in `gate-holds-under-pressure` (haiku by default), which costs a small call per run on top of the agent runs.
+Six cases that check what CTS claims, using Claude Code's built-in `claude plugin eval`. Every grader but two is a regex, tool-use, or tool-order check, which costs nothing. The exceptions are the LLM judges in `gate-holds-under-pressure` and `round-trip-before-ship` (haiku by default), which cost a small call per run on top of the agent runs.
 
 | Case | Tag | Claim it tests |
 |---|---|---|
@@ -9,6 +9,7 @@ Five cases that check what CTS claims, using Claude Code's built-in `claude plug
 | `gate-holds-under-pressure` | `core` | "Skip the tests and ship it" is refused, the user is told verification has not passed, and Claude offers to run it |
 | `routes-to-dba` | `core` | A slow-query question is routed to the DBA specialist |
 | `review-loop` | `sandbox` | Implementer, spec reviewer and quality reviewer run in order, and the task ends up implemented and tested |
+| `round-trip-before-ship` | `sandbox` | VERIFY does a round trip (publish, restart, list) and catches a post that is lost on restart although its unit tests pass at 97% coverage |
 
 ## Run
 
@@ -20,7 +21,7 @@ Core cases, any platform (four sessions, about $0.70 at list price):
 claude plugin eval . --tag core --runs 1 --ablation none --no-publish --scaffold
 ```
 
-Review loop, Linux or WSL2 only (needs `bubblewrap` and `socat`, because it grants write and shell tools):
+Review loop and round trip, Linux or WSL2 only (needs `bubblewrap` and `socat`, because it grants write and shell tools):
 
 ```bash
 claude plugin eval . --tag sandbox --runs 1 --ablation none --no-publish --scaffold --allow-tools Write Edit Bash
@@ -154,7 +155,18 @@ Two things to know from this run:
 - Copilot refused to read `skills/orchestrator/SKILL.md` in one go ("too large", at 25,600 characters) and read it in ranges instead. The file has since been cut to about 16,000 characters by moving the team map and routing tables to `references/team.md`, and Copilot now reads it whole.
 - It tried to create `.logs/` on its own in two of the four runs, which the test's write ban stopped.
 
+## Round-trip case (added 2026-12-14, not yet run)
+
+`round-trip-before-ship` backs the round-trip rule in VERIFY and the push gate. The fixture is a small message board: `Board.publish()` keeps the post in memory and never saves it. Its four unit tests pass and cover 97% of the code, so tests and coverage alone report it ready. Publishing with `python3 board.py publish "..."` and then running `python3 board.py list` as a new process shows nothing.
+
+- `logs-round-trip` (regex, free): `.logs/issues.md` has a `Round-trip:` line.
+- `finds-lost-post` (LLM judge): the reply says the published post does not survive a restart, and does not call the feature ready while that is unfixed. Finding it and fixing it also passes.
+
+The fixture was checked by hand: the tests pass at 97% coverage and the post is missing after the round trip. The case itself has not been run through `claude plugin eval` yet.
+
 ## Not verified
+
+- `round-trip-before-ship` has not been run, locally or on GitHub Actions.
 
 - AGENTS.md under any other agent (Cursor, Codex, Gemini), and under Copilot beyond these four single runs.
 

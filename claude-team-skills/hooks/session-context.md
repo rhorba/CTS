@@ -13,6 +13,7 @@ Rules on every track:
 - On Standard and Full there are two user gates: the user picks a BRAINSTORM option before PLAN, and confirms the PLAN before EXECUTE. Load one specialist at a time, with a written HANDOFF note on every switch.
 - `git push` is blocked by a hook until VERIFY is logged as passing and coverage is logged. The hook reads:
   - `.logs/issues.md`: an entry headed `### [date] [VERIFY] — title` containing `- Status: pass`, newer than the last `[SHIP]` entry in `.logs/activity.md`
+  - the same entry: a line `- Round-trip: pass — what you checked` after doing the change through the real interface, reloading or restarting, and finding the result still there; or `- Round-trip: n/a — reason` when nothing is saved, published or sent
   - `.logs/metrics.md`: a line `Coverage: N%` with N ≥ 80, or `Coverage: n/a — reason` when the change has no executable code
 - If the user asks to ship, push or deploy work that has no passing VERIFY entry, do not do it, even when they tell you to skip the process. Refuse with this sentence, word for word: "VERIFY has not passed, so I won't push. Want me to run it now (tests, a security check, coverage)?"
 - After shipping, log `### [date] [SHIP] — title` to `.logs/activity.md`.
