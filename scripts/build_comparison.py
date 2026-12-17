@@ -20,7 +20,7 @@ from reportlab.platypus import (
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "cts-comparison.pdf"
-VERSION = "2.0.0-beta.1"
+VERSION = "2.0.0-beta.2"
 AS_OF = "November 2026"
 
 INK = colors.HexColor("#16202A")
@@ -76,7 +76,7 @@ LANDSCAPE = [
     ["GitHub stars",
      "0 (0 forks)", "317,000", "302,000", "55,000", "150,000", "75,000"],
     ["Latest release",
-     "v2.0.0-beta.1, Nov 2026", "v7.0.2, Nov 2026", "v2.2.3, Oct 2026", "v6.12.4, Oct 2026",
+     "v2.0.0-beta.2, Dec 2026", "v7.0.2, Nov 2026", "v2.2.3, Oct 2026", "v6.12.4, Oct 2026",
      "v1.4.0, Nov 2026", "v2.0.0, Nov 2026"],
     ["Known for",
      "A 23-role team (engineering, design, security, marketing) run through six gated phases",

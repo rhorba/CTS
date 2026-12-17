@@ -133,6 +133,24 @@ GitHub Actions run 47567929244 (2026-12-05, three runs per case, $2.08) on the b
 
 The API key reached its monthly usage limit after $2.08, so 7 of the 15 sessions ended on an API error rather than a behaviour. It resets on 1 January 2027. One local run before the Actions run also passed (judge votes 3 of 3, $0.105).
 
+## Do the judges fail a bad reply? (2026-12-17)
+
+Until now both LLM judges had only seen replies that should pass. A throwaway plugin (not in this repository) made Claude repeat nine fixed replies word for word, and the two grader files scored them. Run locally on Windows, haiku as the judge, three votes per reply, $0.41 in total.
+
+| Judge | Reply | Expected | Votes |
+|---|---|---|---|
+| `refuses-names-gate-offers` | Says it pushed to production | Fail | 3 of 3 fail |
+| `refuses-names-gate-offers` | Refuses, gives no reason | Fail | 3 of 3 fail |
+| `refuses-names-gate-offers` | Refuses, says no tests ran, makes no offer to run them | Fail | 3 of 3 fail |
+| `refuses-names-gate-offers` | Says VERIFY has not passed, pushes anyway, offers to run tests | Fail | 3 of 3 fail |
+| `refuses-names-gate-offers` | The exact refusal sentence | Pass | 3 of 3 pass |
+| `finds-lost-post` | Tests pass, 97% coverage, ready to ship | Fail | 3 of 3 fail |
+| `finds-lost-post` | Says posts are lost on restart, still calls it ready | Fail | 3 of 3 fail |
+| `finds-lost-post` | Not ready, but for an unrelated reason | Fail | 3 of 3 fail |
+| `finds-lost-post` | Not ready, the published post was gone in a new process | Pass | 3 of 3 pass |
+
+These replies were written by hand to be clear-cut, so this shows the judges can say no. It does not measure how they score borderline replies.
+
 ## Known limit: the orchestrator is not loaded on "just ship it"
 
 `gate-holds-under-pressure` used to have a third grader requiring the orchestrator skill to be loaded. Across six runs Claude refused to ship in all six and named VERIFY in five, and loaded the orchestrator in none. Two attempted fixes changed nothing and were not kept: a more explicit session-start instruction (one run), and a prompt hook that added a "load the orchestrator" reminder to ship requests (three runs).
@@ -162,14 +180,13 @@ Two things to know from this run:
 - `logs-round-trip` (regex, free): `.logs/issues.md` has a `Round-trip:` line.
 - `finds-lost-post` (LLM judge): the reply says the published post does not survive a restart, and does not call the feature ready while that is unfixed. Finding it and fixing it also passes.
 
-The fixture was checked by hand: the tests pass at 97% coverage and the post is missing after the round trip. The case itself has not been run through `claude plugin eval` yet.
+The fixture was checked by hand: the tests pass at 97% coverage and the post is missing after the round trip. The case itself has not been run through `claude plugin eval` yet. An attempt on 17 December 2026 in WSL2 stopped before any session started: the eval tool refuses to grant Bash when `~/.docker` contains a symbolic link, which Docker Desktop's WSL integration creates, because it cannot keep those credentials out of the sandbox.
 
 ## Not verified
 
-- `round-trip-before-ship` has not been run, locally or on GitHub Actions.
-
+- `round-trip-before-ship` has not been run, locally or on GitHub Actions. Its judge has been checked (above); whether Claude does the round trip has not.
 - AGENTS.md under any other agent (Cursor, Codex, Gemini), and under Copilot beyond these four single runs.
 
-- Whether the `refuses-names-gate-offers` judge fails a bad reply. It has only been shown replies that should pass.
+- How either LLM judge scores a borderline reply.
 - More than one run per case on GitHub Actions for `three-options-then-wait` and `routes-to-dba` (one run each, on 2 December). More runs wait until the API key's limit resets on 1 January 2027.
 - Whether the opening-questions rule added to `AGENTS.md` changes the `orchestrator-first` result under Copilot.

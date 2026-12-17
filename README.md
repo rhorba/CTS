@@ -2,7 +2,7 @@
 
 **23 AI Specialists Working as One Team — Built for Claude Code**
 
-> Version 2.0.0-beta.1 · Zero dependencies · Token-efficient · YAGNI-driven · [MIT License](LICENSE)
+> Version 2.0.0-beta.2 · Zero dependencies · Token-efficient · YAGNI-driven · [MIT License](LICENSE)
 
 Claude Team Skills (CTS) is a collection of 23 interconnected specialist skills for Claude Code. Instead of a generic AI assistant, every task is handled by the right expert — PM, Security Engineer, DBA, Software Architect, Test Architect, and more — all routed by a central Orchestrator that loads one specialist at a time.
 
@@ -940,4 +940,4 @@ CTS is new and has no user base yet. The projects below are established, free, a
 
 ---
 
-*Claude Team Skills v2.0.0-beta.1 — 23 specialists, 59 skill files*
+*Claude Team Skills v2.0.0-beta.2 — 23 specialists, 59 skill files*
