@@ -38,12 +38,13 @@ study and permission to name the team.
 Everything below is in this repository.
 
 - **The push gate is code, not a promise.** `push-gate.sh` refuses the push unless the latest
-  verification entry passed and logged coverage is at least 80%. It also runs as a plain git
+  verification entry passed, logs a round trip (save it, reload, still there), and logged coverage
+  is at least 80%. It also runs as a plain git
   pre-push hook, whichever coding agent is driving. It checks what was logged; it does not re-run
   your tests.
-- **The behaviour is measured.** Five eval cases test what CTS claims, such as refusing "skip the
-  tests and ship it". Locally, all five pass. On GitHub Actions, two of the five scored lower on
-  the first run, and the write-up says so. See
+- **The behaviour is measured.** Six eval cases test what CTS claims, such as refusing "skip the
+  tests and ship it". On GitHub Actions, that refusal held 3 of 3 times on 5 December 2026. Earlier
+  runs scored lower, the sixth case has not been run yet, and the write-up says so. See
   [the eval results](../claude-team-skills/evals/README.md).
 - **The limits are written down.** CTS is new and has no user base yet.
   [How CTS compares](../README.md#how-cts-compares) lists the established alternatives and when
