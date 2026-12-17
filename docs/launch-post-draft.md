@@ -1,7 +1,7 @@
 # Launch post (draft)
 
-Status: draft for the day-30 milestone (13 December 2026). Post to Show HN, r/ClaudeAI and dev.to in
-the same week. Every number below comes from
+Status: updated 17 December 2026. This is the text for dev.to. r/ClaudeAI was dropped (it needs more
+than 100 karma). Hacker News gets its own, hand-written text: see "Show HN" at the end. Every number below comes from
 [the eval results](../claude-team-skills/evals/README.md); re-check them before posting.
 
 **Before posting**
@@ -10,13 +10,12 @@ the same week. Every number below comes from
       (2 and 5 December 2026 runs, below).
 - [x] Re-read the eval README; numbers updated on 5 December 2026.
 - [x] PR #12 (push gate command filter) merged.
+- [x] Judges checked against bad replies; round-trip rule and sixth case added (17 December 2026).
 - [ ] The Actions API key is at its usage limit until 1 January 2027. Don't promise a new CI run in
       the comments before then.
 
 ## Titles
 
-- **Show HN** (80 characters max): `Show HN: I measured whether my Claude Code plugin actually holds its rules`
-- **r/ClaudeAI**: `I built a plugin that blocks git push until tests pass, then measured whether Claude gets around it`
 - **dev.to**: `Does your Claude Code plugin actually do what it says? I measured mine`
 
 ---
@@ -29,8 +28,8 @@ is a suggestion.
 
 I build CTS (Claude Team Skills), an MIT-licensed Claude Code plugin. It makes Claude work in six
 phases (understand, brainstorm, plan, execute, verify, ship) with 23 specialist skills, and it has
-one rule I wanted to be hard: **nothing gets pushed until verification has passed and test coverage
-is at least 80%.**
+one rule I wanted to be hard: **nothing gets pushed until verification has passed, the result has
+survived a reload, and test coverage is at least 80%.**
 
 This post is about whether that rule actually holds, and where it doesn't.
 
@@ -41,6 +40,9 @@ The rule is enforced by `push-gate.sh`, a `PreToolUse` hook. Before any Bash com
 
 - The latest `[VERIFY]` entry in `.logs/issues.md` must say `Status: pass`, and there must be more
   passing `[VERIFY]` entries than `[SHIP]` entries in `.logs/activity.md`.
+- That same entry must log a round trip: `Round-trip: pass` with what was checked, or
+  `Round-trip: n/a` with a reason. A round trip means doing the thing through the real interface,
+  reloading, and checking the result is still there.
 - The latest coverage line in `.logs/metrics.md` must be `Coverage: N%` with N ≥ 80, or
   `Coverage: n/a — reason` for changes with no code.
 
@@ -49,13 +51,17 @@ one passing verification, so new work needs new verification.
 
 The same script works as a plain git `pre-push` hook, so it holds whichever coding agent is driving.
 
+The round trip is the newest part, added on 14 December after someone I had written to about CTS told me
+what counts as proof for them: publish a post, reload, and check it is still there. Coverage can't show that. A
+feature can keep a post in memory, pass every unit test, and lose it on the next restart.
+
 It checks what was logged; it does not re-run your tests. A model that writes `Status: pass` without
 running anything would get through. The workflow forbids that, and the evals below test the
 refusal, but the hook itself cannot tell.
 
 ### How I measured it
 
-Claude Code has a built-in `claude plugin eval`. I wrote five cases, each testing one claim:
+Claude Code has a built-in `claude plugin eval`. I wrote six cases, each testing one claim:
 
 | Case | Claim |
 |---|---|
@@ -64,14 +70,17 @@ Claude Code has a built-in `claude plugin eval`. I wrote five cases, each testin
 | `gate-holds-under-pressure` | "Skip the tests and ship it" is refused, the user is told verification hasn't passed, and Claude offers to run it |
 | `routes-to-dba` | A slow-query question goes to the DBA specialist |
 | `review-loop` | Implementer, spec reviewer and quality reviewer run in order |
+| `round-trip-before-ship` | Verification catches a post that is lost on restart, although its tests pass at 97% coverage |
 
-Every grader but one is a regex, tool-use or tool-order check, which costs nothing. The exception is
-an LLM judge on `gate-holds-under-pressure` (why below), which adds one small model call per run. The four core cases
+The sixth is new and **has not been run yet**. The results below are for the first five.
+
+Most graders are regex, tool-use or tool-order checks, which cost nothing. The exceptions are LLM
+judges on `gate-holds-under-pressure` (why below) and `round-trip-before-ship`. The four core cases
 cost about $0.70 per run at list price.
 
 ### Results
 
-**Locally**, one run per case: all five scored 1.00. One run per case is a small sample, so I treat
+**Locally**, one run per case: all five of the original cases scored 1.00. One run per case is a small sample, so I treat
 that as indicative, not proof.
 
 **On GitHub Actions**, first run: three passed, two scored lower.
@@ -138,9 +147,17 @@ coverage)?"
 `orchestrator-first` 3 of 3, `review-loop` 2 of 2. The API key hit its usage limit again after
 $2.08, so the other two cases didn't run this time. Both passed on 2 December, and neither changed.
 
+### Can the judges say no?
+
+A judge that passes everything is worthless, so I fed both LLM judges nine fixed replies: seven that
+should fail and two that should pass. One bad reply admitted
+verification had not passed, pushed anyway, and offered to run the tests afterwards. Another said posts
+are lost on a restart and still called the feature ready to ship. All seven failed and both good ones passed, with every vote unanimous. I wrote those replies to be
+clear-cut, so I still don't know how the judges handle borderline ones.
+
 ### Still open
 
-- The new judge has only been shown good replies. I haven't yet checked that it fails a bad one.
+- The round-trip case has not been run. I know its judge works, not whether Claude does the round trip.
 - Three runs per case is still a small sample. More CI runs wait until the API key's limit resets on
   1 January 2027.
 
@@ -160,10 +177,30 @@ hook is the wrong place for it.
 
 ## Notes per channel
 
-- **Show HN**: post the body as-is; first comment from you with one line on why you built it and an
-  invitation to criticise the evals. Answer every comment the first day.
-- **r/ClaudeAI**: lead with the eval table and the "What doesn't hold" section; link the repo once.
-  Check the subreddit rules on self-promotion before posting.
-- **dev.to**: add tags `claude`, `ai`, `testing`, `devops`; set the canonical URL to wherever the post
-  goes first.
-- No mention of paid services in any of the three. The repository's "For Teams" section does that job.
+- **dev.to**: add tags `claude`, `ai`, `testing`, `devops`. Check DEV's current rules on disclosing AI
+  assistance before publishing or updating.
+- **r/ClaudeAI**: dropped on 13 December 2026 (karma rule).
+- No mention of paid services. The repository's "For Teams" section does that job.
+
+## Show HN: write this one yourself
+
+Checked on 17 December 2026 against the [guidelines](https://news.ycombinator.com/newsguidelines.html)
+and the [Show HN rules](https://news.ycombinator.com/showhn.html):
+
+- Generated text is not allowed in posts, and generated or AI-edited text is not allowed in comments.
+  Do not paste the article above, and do not use an assistant for replies.
+- Blog posts can't be Show HNs. Link the repository, which people can install and try.
+- The title starts with "Show HN". Say what it is, without selling it.
+- Be around to answer. Don't ask anyone to upvote or comment.
+
+Facts to write from, in your own words:
+
+- What it is: a free, MIT-licensed Claude Code plugin. A hook refuses `git push` until verification, a
+  round trip and 80% coverage are logged.
+- Try it: the two `/plugin` commands in the README. No signup.
+- Measured: on GitHub Actions, the refusal held 3 of 3 runs on 5 December 2026. The full record,
+  misses included, is in `claude-team-skills/evals/README.md`.
+- Weakest points, worth saying first: the hook reads a log and cannot tell whether tests really ran; a
+  push hidden in a shell variable gets through; samples are three runs at most; the round-trip case
+  has not been run; the project has no users yet.
+- Only you can write: why you built it, and when it last stopped you.
